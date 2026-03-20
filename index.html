@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZOE — Photos & Films</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --cream: #f5f0e8;
+    --dark: #0d0c0a;
+    --gold: #c9a96e;
+    --light-gold: #e8d5b0;
+    --muted: #7a6e60;
+    --white: #faf8f4;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Montserrat', sans-serif;
+    background: var(--dark);
+    color: var(--cream);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom Cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-follower {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1px solid rgba(201,169,110,0.4);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.3s ease;
+  }
+  .cursor.hovered { transform: translate(-50%, -50%) scale(2.5); }
+  .cursor-follower.hovered { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+
+  /* Loader */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--dark);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; }
+  .loader-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 4rem);
+    letter-spacing: 0.3em;
+    color: var(--cream);
+    animation: fadeLoop 1.5s ease infinite alternate;
+  }
+  .loader-line {
+    width: 0;
+    height: 1px;
+    background: var(--gold);
+    margin-top: 1.5rem;
+    animation: lineGrow 2s ease forwards;
+  }
+  @keyframes fadeLoop { from { opacity: 0.3; } to { opacity: 1; } }
+  @keyframes lineGrow { to { width: 200px; } }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 1000;
+    padding: 2rem 4rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    mix-blend-mode: normal;
+  }
+  nav::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(13,12,10,0.9), transparent);
+    pointer-events: none;
+  }
+  .nav-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.2em;
+    color: var(--cream);
+    text-decoration: none;
+    font-weight: 300;
+    position: relative;
+    z-index: 1;
+  }
+  .nav-logo span { color: var(--gold); }
+  .nav-links {
+    display: flex; gap: 2.5rem;
+    list-style: none;
+    position: relative; z-index: 1;
+  }
+  .nav-links a {
+    color: var(--cream);
+    text-decoration: none;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 300;
+    opacity: 0.75;
+    transition: opacity 0.3s, color 0.3s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute; bottom: -3px; left: 0; right: 0;
+    height: 1px; background: var(--gold);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
+    transform-origin: right;
+  }
+  .nav-links a:hover { opacity: 1; color: var(--gold); }
+  .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+  .nav-cta {
+    border: 1px solid rgba(201,169,110,0.5);
+    padding: 0.6rem 1.5rem;
+    border-radius: 0;
+    color: var(--gold) !important;
+    opacity: 1 !important;
+    transition: background 0.3s, color 0.3s !important;
+  }
+  .nav-cta:hover { background: var(--gold); color: var(--dark) !important; }
+  .nav-cta::after { display: none !important; }
+
+  /* HERO */
+  #hero {
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 4rem 6rem;
+  }
+  .hero-slides {
+    position: absolute; inset: 0;
+  }
+  .slide {
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity 1.5s ease;
+    background-size: cover;
+    background-position: center;
+  }
+  .slide.active { opacity: 1; }
+  .slide::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      to top,
+      rgba(13,12,10,0.9) 0%,
+      rgba(13,12,10,0.3) 50%,
+      rgba(13,12,10,0.1) 100%
+    );
+  }
+
+  /* Using CSS gradient patterns as placeholder images */
+  .slide:nth-child(1) { background: linear-gradient(135deg, #1a1208 0%, #3d2e1a 30%, #6b5035 60%, #2a1f0f 100%); }
+  .slide:nth-child(2) { background: linear-gradient(135deg, #0d1a1a 0%, #1a3333 30%, #355555 60%, #0d2020 100%); }
+  .slide:nth-child(3) { background: linear-gradient(135deg, #1a1015 0%, #331825 30%, #553040 60%, #1a0d10 100%); }
+  /* Artistic overlay patterns */
+  .slide:nth-child(1)::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 40%, rgba(201,169,110,0.15), transparent 60%); }
+  .slide:nth-child(2)::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 60%, rgba(110,170,201,0.1), transparent 60%); }
+  .slide:nth-child(3)::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 30%, rgba(201,130,110,0.12), transparent 60%); }
+
+  .hero-content {
+    position: relative; z-index: 2;
+    max-width: 700px;
+    animation: heroFadeUp 1.5s ease 2.5s both;
+  }
+  @keyframes heroFadeUp {
+    from { opacity: 0; transform: translateY(40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero-tag {
+    font-size: 0.68rem;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 400;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center; gap: 1rem;
+  }
+  .hero-tag::before {
+    content: '';
+    display: inline-block;
+    width: 40px; height: 1px;
+    background: var(--gold);
+  }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.01em;
+    margin-bottom: 2rem;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--gold);
+  }
+  .hero-desc {
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+    line-height: 1.9;
+    color: rgba(245,240,232,0.65);
+    max-width: 420px;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+  .hero-btns { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--gold);
+    color: var(--dark);
+    padding: 1rem 2.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 400;
+    transition: background 0.3s, color 0.3s, transform 0.3s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--light-gold); transform: translateY(-2px); }
+  .btn-ghost {
+    border: 1px solid rgba(245,240,232,0.3);
+    color: var(--cream);
+    padding: 1rem 2.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 300;
+    transition: border-color 0.3s, color 0.3s, transform 0.3s;
+    display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-2px); }
+
+  /* Slide counter */
+  .slide-counter {
+    position: absolute; right: 4rem; bottom: 6rem;
+    z-index: 2;
+    text-align: right;
+    animation: heroFadeUp 1.5s ease 2.8s both;
+  }
+  .slide-counter .current {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3rem;
+    font-weight: 300;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .slide-counter .total {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    color: rgba(245,240,232,0.4);
+  }
+  .slide-dots {
+    position: absolute; bottom: 3rem; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 0.7rem; z-index: 2;
+  }
+  .dot {
+    width: 6px; height: 6px;
+    background: rgba(245,240,232,0.3);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.3s;
+  }
+  .dot.active { background: var(--gold); transform: scale(1.4); }
+
+  /* Scroll indicator */
+  .scroll-hint {
+    position: absolute; left: 4rem; bottom: 3rem;
+    z-index: 2;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 0.5rem;
+    animation: heroFadeUp 1.5s ease 3s both;
+  }
+  .scroll-hint span {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.4);
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+  .scroll-line {
+    width: 1px; height: 60px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+    animation: scrollPulse 2s ease infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 1; transform: scaleY(1); }
+    50% { opacity: 0.4; transform: scaleY(0.5); transform-origin: top; }
+  }
+
+  /* SECTION BASE */
+  section { padding: 7rem 4rem; }
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 400;
+    margin-bottom: 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .section-label::before {
+    content: '';
+    width: 30px; height: 1px;
+    background: var(--gold);
+    display: inline-block;
+  }
+
+  /* ABOUT */
+  #about {
+    background: var(--dark);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+  .about-visual {
+    position: relative;
+    aspect-ratio: 4/5;
+  }
+  .about-img-main {
+    width: 80%;
+    height: 100%;
+    background: linear-gradient(135deg, #2a1f10, #4d3820, #7a5c35, #2e2010);
+    position: relative;
+    overflow: hidden;
+  }
+  .about-img-main::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 40% 50%, rgba(201,169,110,0.2), transparent 60%);
+  }
+  .about-img-accent {
+    position: absolute;
+    bottom: -3rem; right: 0;
+    width: 55%;
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #0d1f1f, #1a3d3d, #2e6060, #0d1a1a);
+    border: 4px solid var(--dark);
+    overflow: hidden;
+  }
+  .about-img-accent::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 60% 40%, rgba(110,170,201,0.15), transparent 60%);
+  }
+  .about-frame-line {
+    position: absolute; top: 2rem; left: -2rem;
+    width: 60%; height: 60%;
+    border-left: 1px solid rgba(201,169,110,0.3);
+    border-top: 1px solid rgba(201,169,110,0.3);
+    pointer-events: none;
+  }
+  .about-text h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 4vw, 3.5rem);
+    font-weight: 300;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+  }
+  .about-text h2 em { font-style: italic; color: var(--gold); }
+  .about-text p {
+    font-size: 0.82rem;
+    line-height: 2;
+    color: rgba(245,240,232,0.65);
+    font-weight: 300;
+    margin-bottom: 1.5rem;
+    letter-spacing: 0.03em;
+  }
+  .about-stats {
+    display: flex; gap: 3rem;
+    margin-top: 2.5rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid rgba(245,240,232,0.1);
+  }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.8rem;
+    font-weight: 300;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .stat-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.4);
+    margin-top: 0.3rem;
+    font-weight: 300;
+  }
+
+  /* SERVICES */
+  #services { background: #0a0908; }
+  .services-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 4rem;
+  }
+  .services-head h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300;
+    max-width: 400px;
+    line-height: 1.2;
+  }
+  .services-head h2 em { font-style: italic; color: var(--gold); }
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: rgba(245,240,232,0.05);
+  }
+  .service-card {
+    background: var(--dark);
+    padding: 3rem 2.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.4s;
+    cursor: pointer;
+  }
+  .service-card::before {
+    content: '';
+    position: absolute; bottom: 0; left: 0;
+    width: 100%; height: 3px;
+    background: var(--gold);
+    transform: scaleX(0);
+    transition: transform 0.4s ease;
+    transform-origin: left;
+  }
+  .service-card:hover { background: #111008; }
+  .service-card:hover::before { transform: scaleX(1); }
+  .service-icon {
+    width: 50px; height: 50px;
+    margin-bottom: 2rem;
+    opacity: 0.7;
+    transition: opacity 0.3s;
+  }
+  .service-card:hover .service-icon { opacity: 1; }
+  .service-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    color: var(--gold);
+    opacity: 0.5;
+    margin-bottom: 1rem;
+    letter-spacing: 0.1em;
+  }
+  .service-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    margin-bottom: 1rem;
+    letter-spacing: 0.02em;
+  }
+  .service-desc {
+    font-size: 0.78rem;
+    line-height: 1.9;
+    color: rgba(245,240,232,0.5);
+    font-weight: 300;
+    letter-spacing: 0.03em;
+  }
+  .service-arrow {
+    position: absolute; right: 2rem; bottom: 2rem;
+    color: var(--gold);
+    font-size: 1.5rem;
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .service-card:hover .service-arrow { opacity: 1; transform: translateX(0); }
+
+  /* PORTFOLIO */
+  #portfolio { background: var(--dark); }
+  .portfolio-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 1.5rem;
+  }
+  .portfolio-head h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300;
+  }
+  .portfolio-head h2 em { font-style: italic; color: var(--gold); }
+  .portfolio-filters {
+    display: flex; gap: 1rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: none;
+    border: 1px solid rgba(245,240,232,0.15);
+    color: rgba(245,240,232,0.5);
+    padding: 0.5rem 1.5rem;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(201,169,110,0.05);
+  }
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: auto;
+    gap: 1.5px;
+    background: rgba(245,240,232,0.05);
+  }
+  .port-item {
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    background: #1a1510;
+  }
+  .port-item:nth-child(1) { grid-column: 1 / 8; grid-row: 1; aspect-ratio: 16/9; }
+  .port-item:nth-child(2) { grid-column: 8 / 13; grid-row: 1; }
+  .port-item:nth-child(3) { grid-column: 1 / 5; grid-row: 2; aspect-ratio: 1; }
+  .port-item:nth-child(4) { grid-column: 5 / 9; grid-row: 2; }
+  .port-item:nth-child(5) { grid-column: 9 / 13; grid-row: 2; aspect-ratio: 1; }
+
+  /* placeholder gradient backgrounds for portfolio */
+  .port-item:nth-child(1) .port-bg { background: linear-gradient(135deg, #3d2510, #6b4520, #9a7040, #3d2510); }
+  .port-item:nth-child(2) .port-bg { background: linear-gradient(135deg, #151525, #252540, #403060, #151520); }
+  .port-item:nth-child(3) .port-bg { background: linear-gradient(135deg, #251520, #451530, #654050, #251520); }
+  .port-item:nth-child(4) .port-bg { background: linear-gradient(135deg, #101a10, #203020, #305040, #101a10); }
+  .port-item:nth-child(5) .port-bg { background: linear-gradient(135deg, #201510, #402515, #603530, #201510); }
+
+  .port-bg {
+    width: 100%; height: 100%;
+    position: absolute; inset: 0;
+    transition: transform 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  .port-item:hover .port-bg { transform: scale(1.08); }
+  .port-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(13,12,10,0.85) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .port-item:hover .port-overlay { opacity: 1; }
+  .port-info {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 2rem 1.5rem;
+    transform: translateY(15px);
+    opacity: 0;
+    transition: all 0.4s ease;
+  }
+  .port-item:hover .port-info { transform: translateY(0); opacity: 1; }
+  .port-cat {
+    font-size: 0.62rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
+  }
+  .port-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 300;
+  }
+  .port-plus {
+    position: absolute; top: 1.5rem; right: 1.5rem;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(245,240,232,0.4);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--cream);
+    font-size: 1.2rem;
+    opacity: 0;
+    transform: scale(0.7) rotate(-90deg);
+    transition: all 0.4s;
+  }
+  .port-item:hover .port-plus { opacity: 1; transform: scale(1) rotate(0deg); }
+
+  /* TESTIMONIALS */
+  #testimonials { background: #07070605; }
+  #testimonials { background: linear-gradient(135deg, #0a0907, #0d0c0a, #0a0907); }
+  .testimonials-wrap {
+    max-width: 900px; margin: 4rem auto 0;
+    text-align: center;
+  }
+  .testimonials-head { text-align: center; }
+  .testimonials-head h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300;
+    margin-top: 1rem;
+  }
+  .testimonials-head h2 em { font-style: italic; color: var(--gold); }
+  .testimonial-slider { position: relative; overflow: hidden; }
+  .testimonial-item {
+    display: none;
+    animation: fadeIn 0.6s ease;
+  }
+  .testimonial-item.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  .quote-mark {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 6rem;
+    color: var(--gold);
+    opacity: 0.3;
+    line-height: 1;
+    margin-bottom: -1rem;
+  }
+  .quote-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.7;
+    color: var(--cream);
+    margin-bottom: 2.5rem;
+  }
+  .quote-author {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .quote-role {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: rgba(245,240,232,0.35);
+    margin-top: 0.3rem;
+    font-weight: 300;
+  }
+  .testimonial-nav {
+    display: flex; justify-content: center;
+    gap: 0.6rem; margin-top: 3rem;
+  }
+  .t-dot {
+    width: 5px; height: 5px;
+    background: rgba(245,240,232,0.2);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .t-dot.active { background: var(--gold); transform: scale(1.5); }
+
+  /* PACKAGES */
+  #packages { background: var(--dark); }
+  .packages-head { text-align: center; margin-bottom: 4rem; }
+  .packages-head h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300;
+    margin-top: 1rem;
+  }
+  .packages-head h2 em { font-style: italic; color: var(--gold); }
+  .packages-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5px;
+    background: rgba(245,240,232,0.05);
+    max-width: 1000px; margin: 0 auto;
+  }
+  .package-card {
+    background: #0a0908;
+    padding: 3.5rem 2.5rem;
+    position: relative;
+    transition: background 0.4s;
+  }
+  .package-card.featured { background: #100f0c; }
+  .package-card.featured::before {
+    content: 'MOST POPULAR';
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    background: var(--gold);
+    color: var(--dark);
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    padding: 0.4rem 1rem;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+  }
+  .package-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem;
+    font-weight: 300;
+    margin-bottom: 0.5rem;
+    letter-spacing: 0.05em;
+  }
+  .package-price {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 3rem;
+    font-weight: 300;
+    color: var(--gold);
+    line-height: 1.1;
+    margin: 1.5rem 0;
+  }
+  .package-price sup { font-size: 1.2rem; vertical-align: top; margin-top: 0.5rem; }
+  .package-desc {
+    font-size: 0.75rem;
+    color: rgba(245,240,232,0.4);
+    letter-spacing: 0.05em;
+    margin-bottom: 2rem;
+    font-weight: 300;
+  }
+  .package-divider { height: 1px; background: rgba(245,240,232,0.08); margin-bottom: 2rem; }
+  .package-feature {
+    font-size: 0.75rem;
+    color: rgba(245,240,232,0.55);
+    padding: 0.5rem 0;
+    letter-spacing: 0.05em;
+    font-weight: 300;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .package-feature::before {
+    content: '—';
+    color: var(--gold);
+    font-size: 0.8rem;
+  }
+  .package-btn {
+    display: block;
+    text-align: center;
+    margin-top: 2.5rem;
+    padding: 1rem;
+    border: 1px solid rgba(201,169,110,0.3);
+    color: var(--gold);
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    font-family: 'Montserrat', sans-serif;
+    transition: all 0.3s;
+  }
+  .package-btn:hover, .package-card.featured .package-btn {
+    background: var(--gold);
+    color: var(--dark);
+    border-color: var(--gold);
+  }
+
+  /* CONTACT */
+  #contact {
+    background: #0a0908;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: start;
+  }
+  .contact-text h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 4vw, 3.5rem);
+    font-weight: 300;
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+    margin-top: 1rem;
+  }
+  .contact-text h2 em { font-style: italic; color: var(--gold); }
+  .contact-text p {
+    font-size: 0.82rem;
+    line-height: 2;
+    color: rgba(245,240,232,0.55);
+    font-weight: 300;
+    margin-bottom: 3rem;
+    letter-spacing: 0.03em;
+  }
+  .contact-detail {
+    display: flex; align-items: flex-start; gap: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+  .contact-detail-icon {
+    width: 40px; height: 40px;
+    border: 1px solid rgba(201,169,110,0.2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--gold); font-size: 1rem;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .contact-detail-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.3);
+    margin-bottom: 0.3rem;
+  }
+  .contact-detail-val {
+    font-size: 0.85rem;
+    color: rgba(245,240,232,0.75);
+    font-weight: 300;
+    letter-spacing: 0.03em;
+  }
+  .contact-form { padding-top: 3.5rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.4);
+    margin-bottom: 0.6rem;
+    font-weight: 400;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    background: rgba(245,240,232,0.03);
+    border: 1px solid rgba(245,240,232,0.1);
+    color: var(--cream);
+    padding: 0.9rem 1rem;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 300;
+    letter-spacing: 0.03em;
+    outline: none;
+    transition: border-color 0.3s;
+    appearance: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--gold); background: rgba(201,169,110,0.03); }
+  .form-group select option { background: #1a1510; }
+  .form-group textarea { height: 120px; resize: none; }
+  .form-submit {
+    width: 100%;
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+    padding: 1.2rem;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.3s, transform 0.3s;
+    margin-top: 0.5rem;
+  }
+  .form-submit:hover { background: var(--light-gold); transform: translateY(-2px); }
+
+  /* FOOTER */
+  footer {
+    background: #060504;
+    padding: 5rem 4rem 2.5rem;
+  }
+  .footer-top {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 4rem;
+    padding-bottom: 4rem;
+    border-bottom: 1px solid rgba(245,240,232,0.07);
+    margin-bottom: 2.5rem;
+  }
+  .footer-brand .brand-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    margin-bottom: 1rem;
+  }
+  .footer-brand .brand-name span { color: var(--gold); }
+  .footer-brand p {
+    font-size: 0.78rem;
+    line-height: 1.9;
+    color: rgba(245,240,232,0.4);
+    font-weight: 300;
+    max-width: 280px;
+    margin-bottom: 2rem;
+  }
+  .social-links { display: flex; gap: 0.8rem; }
+  .social-link {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(245,240,232,0.12);
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(245,240,232,0.4);
+    font-size: 0.8rem;
+    text-decoration: none;
+    transition: all 0.3s;
+  }
+  .social-link:hover { border-color: var(--gold); color: var(--gold); }
+  .footer-col h4 {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 1.5rem;
+    font-weight: 400;
+  }
+  .footer-col a, .footer-col p {
+    display: block;
+    font-size: 0.78rem;
+    color: rgba(245,240,232,0.4);
+    text-decoration: none;
+    margin-bottom: 0.8rem;
+    font-weight: 300;
+    transition: color 0.3s;
+  }
+  .footer-col a:hover { color: var(--gold); }
+  .footer-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .footer-bottom p {
+    font-size: 0.7rem;
+    color: rgba(245,240,232,0.2);
+    font-weight: 300;
+    letter-spacing: 0.05em;
+  }
+  .footer-bottom a { color: var(--gold); text-decoration: none; }
+
+  /* LIGHTBOX */
+  #lightbox {
+    position: fixed; inset: 0;
+    background: rgba(7,7,5,0.96);
+    z-index: 9000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.4s, visibility 0.4s;
+  }
+  #lightbox.open { opacity: 1; visibility: visible; }
+  .lightbox-close {
+    position: absolute; top: 2rem; right: 2rem;
+    width: 44px; height: 44px;
+    border: 1px solid rgba(245,240,232,0.2);
+    background: none;
+    color: var(--cream);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.3s;
+  }
+  .lightbox-close:hover { border-color: var(--gold); color: var(--gold); }
+  .lightbox-content {
+    max-width: 80vw; max-height: 80vh;
+    text-align: center;
+  }
+  .lightbox-img {
+    width: 600px; height: 400px;
+    object-fit: cover;
+    display: block;
+  }
+  .lightbox-caption {
+    margin-top: 1.5rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    color: rgba(245,240,232,0.6);
+    font-style: italic;
+  }
+
+  /* Reveal animation */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.revealed { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+
+  /* Noise overlay */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9997;
+    opacity: 0.4;
+  }
+
+  /* Hamburger */
+  .hamburger {
+    display: none;
+    flex-direction: column; gap: 5px;
+    cursor: pointer; z-index: 1001; position: relative;
+  }
+  .hamburger span {
+    display: block; width: 28px; height: 1px;
+    background: var(--cream);
+    transition: all 0.3s;
+  }
+
+  @media (max-width: 1024px) {
+    .portfolio-grid { grid-template-columns: 1fr 1fr; }
+    .port-item:nth-child(1) { grid-column: 1 / 3; grid-row: auto; aspect-ratio: 16/9; }
+    .port-item:nth-child(2),
+    .port-item:nth-child(3),
+    .port-item:nth-child(4),
+    .port-item:nth-child(5) { grid-column: auto; grid-row: auto; aspect-ratio: 1; }
+    #about { grid-template-columns: 1fr; gap: 3rem; }
+    .about-visual { display: none; }
+    #contact { grid-template-columns: 1fr; gap: 3rem; }
+    .packages-grid { grid-template-columns: 1fr; max-width: 420px; }
+    .footer-top { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+    .services-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 1.5rem 2rem; }
+    .nav-links { display: none; }
+    .hamburger { display: flex; }
+    section { padding: 5rem 2rem; }
+    #hero { padding: 0 2rem 5rem; }
+    .scroll-hint { display: none; }
+    .slide-counter { right: 2rem; bottom: 5rem; }
+    .services-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    .footer-top { grid-template-columns: 1fr; gap: 2rem; }
+    .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
+    .portfolio-grid { grid-template-columns: 1fr; }
+    .port-item:nth-child(1),
+    .port-item:nth-child(2),
+    .port-item:nth-child(3),
+    .port-item:nth-child(4),
+    .port-item:nth-child(5) { grid-column: auto; grid-row: auto; aspect-ratio: 4/3; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-follower" id="cursorFollower"></div>
+
+<!-- Loader -->
+<div id="loader">
+  <div class="loader-text">ZOE</div>
+  <div class="loader-line"></div>
+</div>
+
+<!-- Lightbox -->
+<div id="lightbox">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <div class="lightbox-content">
+    <div class="lightbox-img" id="lightboxImg" style="background: linear-gradient(135deg,#3d2510,#6b4520,#9a7040);"></div>
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">ZOE<span>.</span></a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#portfolio">Portfolio</a></li>
+    <li><a href="#packages">Packages</a></li>
+    <li><a href="#contact" class="nav-cta">Book Now</a></li>
+  </ul>
+  <div class="hamburger" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-slides">
+    <div class="slide active"></div>
+    <div class="slide"></div>
+    <div class="slide"></div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-tag">Photography & Cinematography</div>
+    <h1 class="hero-title">Crafting <em>Stories</em><br>Worth Telling</h1>
+    <p class="hero-desc">We capture the raw emotion, fleeting moments, and timeless beauty of your most precious milestones — with artistry that transcends the ordinary.</p>
+    <div class="hero-btns">
+      <a href="#portfolio" class="btn-primary">View Our Work</a>
+      <a href="#contact" class="btn-ghost">Book a Session</a>
+    </div>
+  </div>
+  <div class="slide-counter">
+    <div class="current" id="slideNum">01</div>
+    <div class="total">/ 03</div>
+  </div>
+  <div class="slide-dots">
+    <div class="dot active" onclick="goSlide(0)"></div>
+    <div class="dot" onclick="goSlide(1)"></div>
+    <div class="dot" onclick="goSlide(2)"></div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-visual reveal">
+    <div class="about-frame-line"></div>
+    <div class="about-img-main"></div>
+    <div class="about-img-accent"></div>
+  </div>
+  <div class="about-text">
+    <div class="section-label reveal">About Us</div>
+    <h2 class="reveal">Where <em>Vision</em><br>Meets Artistry</h2>
+    <p class="reveal reveal-delay-1">We are Zoe Photos & Films — a boutique photography and videography studio born from a deep love of authentic storytelling. Our lens doesn't just capture images; it preserves the feeling of a moment forever.</p>
+    <p class="reveal reveal-delay-2">From intimate weddings to grand celebrations, newborn whispers to family legacies — every frame we craft is infused with intention, technical mastery, and a genuine connection with the people we photograph.</p>
+    <div class="about-stats reveal reveal-delay-3">
+      <div>
+        <div class="stat-num" data-count="500">0</div>
+        <div class="stat-label">Weddings</div>
+      </div>
+      <div>
+        <div class="stat-num" data-count="8">0</div>
+        <div class="stat-label">Years</div>
+      </div>
+      <div>
+        <div class="stat-num" data-count="1200">0</div>
+        <div class="stat-label">Happy Clients</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="services-head">
+    <div>
+      <div class="section-label reveal">What We Do</div>
+      <h2 class="reveal">Our <em>Specialties</em></h2>
+    </div>
+  </div>
+  <div class="services-grid">
+    <div class="service-card reveal">
+      <div class="service-num">01</div>
+      <div class="service-title">Wedding Photography</div>
+      <div class="service-desc">Every love story deserves to be told with honesty and grace. We document your wedding day as it truly unfolds — the laughter, the tears, the quiet stolen moments.</div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-card reveal reveal-delay-1">
+      <div class="service-num">02</div>
+      <div class="service-title">Cinematic Films</div>
+      <div class="service-desc">Beyond a highlight reel — we craft a film that transports you back to that day. With a filmmaker's eye for story and emotion, your film will move you every time.</div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-card reveal reveal-delay-2">
+      <div class="service-num">03</div>
+      <div class="service-title">Pre-Wedding Shoots</div>
+      <div class="service-desc">An intimate session to capture your chemistry before the big day. Choose a location that speaks to your story — we'll make magic out of it.</div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-card reveal">
+      <div class="service-num">04</div>
+      <div class="service-title">Maternity & Newborn</div>
+      <div class="service-desc">The most tender of beginnings. We photograph the quiet wonder of new life with softness, warmth, and the utmost care for your family.</div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-card reveal reveal-delay-1">
+      <div class="service-num">05</div>
+      <div class="service-title">Family Portraits</div>
+      <div class="service-desc">Time moves fast. A family portrait session freezes this beautiful, chaotic, irreplaceable season of life — the faces, the bonds, the love that holds it all together.</div>
+      <div class="service-arrow">→</div>
+    </div>
+    <div class="service-card reveal reveal-delay-2">
+      <div class="service-num">06</div>
+      <div class="service-title">Events & Celebrations</div>
+      <div class="service-desc">Engagements, birthdays, naming ceremonies, anniversaries — no milestone is too intimate or too grand. We are there to preserve what matters most.</div>
+      <div class="service-arrow">→</div>
+    </div>
+  </div>
+</section>
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="portfolio-head">
+    <div>
+      <div class="section-label reveal">Our Work</div>
+      <h2 class="reveal">Selected <em>Portfolio</em></h2>
+    </div>
+  </div>
+  <div class="portfolio-filters reveal">
+    <button class="filter-btn active">All</button>
+    <button class="filter-btn">Weddings</button>
+    <button class="filter-btn">Films</button>
+    <button class="filter-btn">Portraits</button>
+    <button class="filter-btn">Events</button>
+  </div>
+  <div class="portfolio-grid">
+    <div class="port-item reveal" onclick="openLightbox('Golden Hour Wedding', 'Wedding — Riya & Arjun')">
+      <div class="port-bg"></div>
+      <div class="port-overlay"></div>
+      <div class="port-info">
+        <div class="port-cat">Wedding</div>
+        <div class="port-name">Riya & Arjun</div>
+      </div>
+      <div class="port-plus">+</div>
+    </div>
+    <div class="port-item reveal reveal-delay-1" onclick="openLightbox('Ethereal Portraits', 'Portrait Session — Meera')">
+      <div class="port-bg"></div>
+      <div class="port-overlay"></div>
+      <div class="port-info">
+        <div class="port-cat">Portrait</div>
+        <div class="port-name">Meera — Pre-Wedding</div>
+      </div>
+      <div class="port-plus">+</div>
+    </div>
+    <div class="port-item reveal reveal-delay-2" onclick="openLightbox('Newborn Grace', 'Maternity — Priya')">
+      <div class="port-bg"></div>
+      <div class="port-overlay"></div>
+      <div class="port-info">
+        <div class="port-cat">Maternity</div>
+        <div class="port-name">Priya & Baby</div>
+      </div>
+      <div class="port-plus">+</div>
+    </div>
+    <div class="port-item reveal" onclick="openLightbox('Forest Family', 'Family — The Krishnas')">
+      <div class="port-bg"></div>
+      <div class="port-overlay"></div>
+      <div class="port-info">
+        <div class="port-cat">Family</div>
+        <div class="port-name">The Krishna Family</div>
+      </div>
+      <div class="port-plus">+</div>
+    </div>
+    <div class="port-item reveal reveal-delay-1" onclick="openLightbox('Engagement Glow', 'Engagement — Kavya & Rohan')">
+      <div class="port-bg"></div>
+      <div class="port-overlay"></div>
+      <div class="port-info">
+        <div class="port-cat">Engagement</div>
+        <div class="port-name">Kavya & Rohan</div>
+      </div>
+      <div class="port-plus">+</div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="testimonials-head">
+    <div class="section-label reveal" style="justify-content:center">Kind Words</div>
+    <h2 class="reveal">What Our <em>Clients</em> Say</h2>
+  </div>
+  <div class="testimonials-wrap">
+    <div class="testimonial-slider">
+      <div class="testimonial-item active">
+        <div class="quote-mark">"</div>
+        <div class="quote-text">From our very first call to the moment we received our gallery, Zoe made us feel completely at ease. The photos are so beautifully us — every laugh, every tear, every quiet glance. We are absolutely overwhelmed with gratitude.</div>
+        <div class="quote-author">Sneha & Vikram Iyer</div>
+        <div class="quote-role">Wedding — Chennai, 2024</div>
+      </div>
+      <div class="testimonial-item">
+        <div class="quote-mark">"</div>
+        <div class="quote-text">Our wedding film made my mother cry within the first 30 seconds. That's all I needed to know. The team captured moments I didn't even realize were happening — the real magic of the day.</div>
+        <div class="quote-author">Aishwarya & Karthik</div>
+        <div class="quote-role">Cinematic Film — Coimbatore, 2024</div>
+      </div>
+      <div class="testimonial-item">
+        <div class="quote-mark">"</div>
+        <div class="quote-text">Booking Zoe for our maternity shoot was the best decision. They were so gentle, patient, and creative. The images are ethereal — we'll treasure them forever.</div>
+        <div class="quote-author">Deepa Rajendran</div>
+        <div class="quote-role">Maternity Session — 2025</div>
+      </div>
+    </div>
+    <div class="testimonial-nav">
+      <div class="t-dot active" onclick="goTestimonial(0)"></div>
+      <div class="t-dot" onclick="goTestimonial(1)"></div>
+      <div class="t-dot" onclick="goTestimonial(2)"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PACKAGES -->
+<section id="packages">
+  <div class="packages-head">
+    <div class="section-label reveal" style="justify-content:center">Investment</div>
+    <h2 class="reveal">Our <em>Packages</em></h2>
+  </div>
+  <div class="packages-grid">
+    <div class="package-card reveal">
+      <div class="package-name">Essence</div>
+      <div class="package-price"><sup>₹</sup>35,000</div>
+      <div class="package-desc">Perfect for intimate gatherings</div>
+      <div class="package-divider"></div>
+      <div class="package-feature">6 Hours of Coverage</div>
+      <div class="package-feature">1 Photographer</div>
+      <div class="package-feature">300+ Edited Images</div>
+      <div class="package-feature">Online Gallery</div>
+      <div class="package-feature">USB Delivery</div>
+      <a href="#contact" class="package-btn">Get Started</a>
+    </div>
+    <div class="package-card featured reveal reveal-delay-1">
+      <div class="package-name">Signature</div>
+      <div class="package-price"><sup>₹</sup>75,000</div>
+      <div class="package-desc">Our most loved full-day package</div>
+      <div class="package-divider"></div>
+      <div class="package-feature">Full Day Coverage</div>
+      <div class="package-feature">2 Photographers + Videographer</div>
+      <div class="package-feature">600+ Edited Images</div>
+      <div class="package-feature">Cinematic Highlight Film</div>
+      <div class="package-feature">Premium Album + USB</div>
+      <a href="#contact" class="package-btn">Book Now</a>
+    </div>
+    <div class="package-card reveal reveal-delay-2">
+      <div class="package-name">Legacy</div>
+      <div class="package-price"><sup>₹</sup>1,20,000</div>
+      <div class="package-desc">Complete storytelling experience</div>
+      <div class="package-divider"></div>
+      <div class="package-feature">2-Day Coverage</div>
+      <div class="package-feature">Full Team (3 Artists)</div>
+      <div class="package-feature">1000+ Edited Images</div>
+      <div class="package-feature">Full-Length Film + Highlights</div>
+      <div class="package-feature">Luxury Album & Prints</div>
+      <a href="#contact" class="package-btn">Enquire</a>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-text">
+    <div class="section-label reveal">Let's Connect</div>
+    <h2 class="reveal">Begin Your <em>Story</em><br>With Us</h2>
+    <p class="reveal reveal-delay-1">We'd love to hear about your special day. Reach out and let's start a conversation about how we can capture it beautifully.</p>
+    <div class="contact-detail reveal reveal-delay-2">
+      <div class="contact-detail-icon">✉</div>
+      <div>
+        <div class="contact-detail-label">Email</div>
+        <div class="contact-detail-val">hello@zoephotosfilms.in</div>
+      </div>
+    </div>
+    <div class="contact-detail reveal reveal-delay-2">
+      <div class="contact-detail-icon">✆</div>
+      <div>
+        <div class="contact-detail-label">Phone</div>
+        <div class="contact-detail-val">+91 98765 43210</div>
+      </div>
+    </div>
+    <div class="contact-detail reveal reveal-delay-2">
+      <div class="contact-detail-icon">◎</div>
+      <div>
+        <div class="contact-detail-label">Studio</div>
+        <div class="contact-detail-val">Coimbatore, Tamil Nadu — Available Across India</div>
+      </div>
+    </div>
+  </div>
+  <div class="contact-form reveal reveal-delay-1">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" placeholder="e.g. Priya Sharma">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" placeholder="+91 00000 00000">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" placeholder="your@email.com">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Service</label>
+        <select>
+          <option value="">Select a service</option>
+          <option>Wedding Photography</option>
+          <option>Cinematic Film</option>
+          <option>Pre-Wedding Shoot</option>
+          <option>Maternity / Newborn</option>
+          <option>Family Portraits</option>
+          <option>Event Coverage</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Event Date</label>
+        <input type="date">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Tell Us About Your Day</label>
+      <textarea placeholder="Share a little about your event, vision, or any questions you have..."></textarea>
+    </div>
+    <button class="form-submit">Send Message</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="brand-name">ZOE<span>.</span></div>
+      <p>Crafting timeless visual stories for couples and families across India. Every frame, a feeling. Every film, a forever.</p>
+      <div class="social-links">
+        <a href="#" class="social-link">ig</a>
+        <a href="#" class="social-link">fb</a>
+        <a href="#" class="social-link">yt</a>
+        <a href="#" class="social-link">in</a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Services</h4>
+      <a href="#">Wedding Photography</a>
+      <a href="#">Cinematic Films</a>
+      <a href="#">Pre-Wedding Shoots</a>
+      <a href="#">Maternity & Newborn</a>
+      <a href="#">Family Portraits</a>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <a href="#about">About Us</a>
+      <a href="#portfolio">Portfolio</a>
+      <a href="#packages">Packages</a>
+      <a href="#testimonials">Reviews</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div class="footer-col">
+      <h4>Location</h4>
+      <p>Coimbatore, Tamil Nadu</p>
+      <p>Available pan-India</p>
+      <p style="margin-top:1rem">hello@zoephotosfilms.in</p>
+      <p>+91 98765 43210</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 ZOE Photos & Films. All rights reserved.</p>
+    <p>Crafted with love &amp; light — <a href="#">Privacy Policy</a></p>
+  </div>
+</footer>
+
+<script>
+// Loader
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+  }, 2200);
+});
+
+// Cursor
+const cursor = document.getElementById('cursor');
+const follower = document.getElementById('cursorFollower');
+let mx = 0, my = 0, fx = 0, fy = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx + 'px'; cursor.style.top = my + 'px'; });
+function animateFollower() {
+  fx += (mx - fx) * 0.12;
+  fy += (my - fy) * 0.12;
+  follower.style.left = fx + 'px';
+  follower.style.top = fy + 'px';
+  requestAnimationFrame(animateFollower);
+}
+animateFollower();
+document.querySelectorAll('a, button, .port-item, .service-card, .dot, .t-dot, .filter-btn').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.classList.add('hovered'); follower.classList.add('hovered'); });
+  el.addEventListener('mouseleave', () => { cursor.classList.remove('hovered'); follower.classList.remove('hovered'); });
+});
+
+// Hero Slider
+let currentSlide = 0;
+const slides = document.querySelectorAll('.slide');
+const dots = document.querySelectorAll('.dot');
+const slideNum = document.getElementById('slideNum');
+function goSlide(n) {
+  slides[currentSlide].classList.remove('active');
+  dots[currentSlide].classList.remove('active');
+  currentSlide = n;
+  slides[currentSlide].classList.add('active');
+  dots[currentSlide].classList.add('active');
+  slideNum.textContent = String(currentSlide + 1).padStart(2, '0');
+}
+setInterval(() => { goSlide((currentSlide + 1) % slides.length); }, 5000);
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// Testimonials
+let currentT = 0;
+const tItems = document.querySelectorAll('.testimonial-item');
+const tDots = document.querySelectorAll('.t-dot');
+function goTestimonial(n) {
+  tItems[currentT].classList.remove('active');
+  tDots[currentT].classList.remove('active');
+  currentT = n;
+  tItems[currentT].classList.add('active');
+  tDots[currentT].classList.add('active');
+}
+setInterval(() => { goTestimonial((currentT + 1) % tItems.length); }, 5000);
+
+// Lightbox
+function openLightbox(title, caption) {
+  document.getElementById('lightbox').classList.add('open');
+  document.getElementById('lightboxCaption').textContent = caption;
+}
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+document.getElementById('lightbox').addEventListener('click', e => {
+  if (e.target === document.getElementById('lightbox')) closeLightbox();
+});
+
+// Scroll reveal
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('revealed'); revealObserver.unobserve(e.target); } });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// Counter animation
+function animateCount(el) {
+  const target = parseInt(el.dataset.count);
+  const duration = 1800;
+  const start = performance.now();
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.floor(eased * target) + (target >= 100 ? '+' : '');
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+const statsObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { document.querySelectorAll('[data-count]').forEach(animateCount); statsObserver.disconnect(); } });
+}, { threshold: 0.5 });
+const statsSection = document.querySelector('.about-stats');
+if (statsSection) statsObserver.observe(statsSection);
+
+// Hamburger (mobile)
+function toggleMenu() {
+  // Simple mobile nav toggle
+  const navLinks = document.querySelector('.nav-links');
+  if (navLinks.style.display === 'flex') {
+    navLinks.style.display = '';
+    navLinks.style.cssText = '';
+  } else {
+    navLinks.style.display = 'flex';
+    navLinks.style.flexDirection = 'column';
+    navLinks.style.position = 'fixed';
+    navLinks.style.top = '0';
+    navLinks.style.right = '0';
+    navLinks.style.bottom = '0';
+    navLinks.style.width = '280px';
+    navLinks.style.background = '#0d0c0a';
+    navLinks.style.padding = '6rem 3rem';
+    navLinks.style.zIndex = '999';
+    navLinks.style.borderLeft = '1px solid rgba(201,169,110,0.1)';
+    navLinks.style.gap = '2rem';
+  }
+}
+
+// Smooth scroll
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  });
+});
+
+// Form submit
+document.querySelector('.form-submit').addEventListener('click', () => {
+  document.querySelector('.form-submit').textContent = '✓ Message Sent!';
+  document.querySelector('.form-submit').style.background = '#4a7c59';
+  setTimeout(() => {
+    document.querySelector('.form-submit').textContent = 'Send Message';
+    document.querySelector('.form-submit').style.background = '';
+  }, 3000);
+});
+</script>
+</body>
+</html>
